@@ -1,0 +1,91 @@
+import React, { createContext, useState, useEffect, useContext } from 'react'
+
+// Create the context
+export const AuthContext = createContext(null)
+
+export const AuthProvider = ({ children }) => {
+  console.log('AuthProvider rendering')
+  const [user, setUser] = useState(null)
+  const [isLoading, setIsLoading] = useState(true)
+  const [isAuthenticated, setIsAuthenticated] = useState(false)
+
+  useEffect(() => {
+    console.log('AuthProvider useEffect running')
+    const initAuth = async () => {
+      const token = localStorage.getItem('access_token')
+      if (token) {
+        try {
+          // Mock user data for testing
+          const mockUser = {
+            id: 1,
+            name: 'CA Demo',
+            email: 'ca@example.com',
+            role: 'CA'
+          }
+          setUser(mockUser)
+          setIsAuthenticated(true)
+        } catch (error) {
+          console.error('Auth init error:', error)
+          localStorage.removeItem('access_token')
+          localStorage.removeItem('refresh_token')
+          setIsAuthenticated(false)
+        }
+      }
+      setIsLoading(false)
+    }
+    initAuth()
+  }, [])
+
+  const login = async (email, password) => {
+    console.log('Login called with:', email)
+    try {
+      // Mock login for testing
+      const mockUser = {
+        id: 1,
+        name: email.includes('client') ? 'Client Demo' : 'CA Demo',
+        email: email,
+        role: email.includes('client') ? 'Client' : 'CA'
+      }
+      
+      localStorage.setItem('access_token', 'mock_token')
+      localStorage.setItem('refresh_token', 'mock_refresh_token')
+      
+      setUser(mockUser)
+      setIsAuthenticated(true)
+      return { success: true, user: mockUser }
+    } catch (error) {
+      console.error('Login error:', error)
+      return { success: false, error: error.message }
+    }
+  }
+
+  const logout = () => {
+    console.log('Logout called')
+    localStorage.removeItem('access_token')
+    localStorage.removeItem('refresh_token')
+    setUser(null)
+    setIsAuthenticated(false)
+  }
+
+  const value = {
+    user,
+    isLoading,
+    isAuthenticated,
+    login,
+    logout
+  }
+
+  return (
+    <AuthContext.Provider value={value}>
+      {children}
+    </AuthContext.Provider>
+  )
+}
+
+export const useAuth = () => {
+  const context = useContext(AuthContext)
+  if (!context) {
+    throw new Error('useAuth must be used within an AuthProvider')
+  }
+  return context
+}
